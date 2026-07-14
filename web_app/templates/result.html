@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="card result-card">
+    <h2>Prediction Results</h2>
+    <div class="stats-grid">
+        <div>
+            <h3>Prediction</h3>
+            <p class="result-label">{{ result.label }}</p>
+        </div>
+        <div>
+            <h3>Confidence</h3>
+            <p>{{ result.confidence }}%</p>
+        </div>
+        <div>
+            <h3>Total Windows</h3>
+            <p>{{ result.total_windows }}</p>
+        </div>
+    </div>
+    <div class="summary-grid">
+        {% if result.emotion_counts %}
+            {% for emotion, stats in result.emotion_counts.items() %}
+            <article>
+                <h4>{{ emotion }} Windows</h4>
+                <p>{{ stats.windows }} ({{ stats.percent }}%)</p>
+            </article>
+            {% endfor %}
+        {% else %}
+            <article>
+                <h4>Relax Windows</h4>
+                <p>{{ result.relax_windows }} ({{ result.relax_percent }}%)</p>
+            </article>
+            <article>
+                <h4>Stress Windows</h4>
+                <p>{{ result.stress_windows }} ({{ result.stress_percent }}%)</p>
+            </article>
+        {% endif %}
+    </div>
+
+    {% if result.waveform_plot %}
+    <div class="plot-panel">
+        <h3>EEG Waveform</h3>
+        <img src="{{ url_for('static', filename='plots/' + result.waveform_plot) }}" alt="EEG Waveform" />
+    </div>
+    {% endif %}
+
+    {% if result.power_plot %}
+    <div class="plot-panel">
+        <h3>Alpha / Beta Power</h3>
+        <img src="{{ url_for('static', filename='plots/' + result.power_plot) }}" alt="Alpha Beta Power" />
+    </div>
+    {% endif %}
+
+    <div class="actions">
+        <a class="button secondary" href="{{ url_for('upload') }}">Predict Another File</a>
+        <a class="button" href="{{ url_for('index') }}">Return Home</a>
+    </div>
+</section>
+{% endblock %}

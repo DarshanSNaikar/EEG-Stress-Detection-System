@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="card">
+    <h2>Upload an EDF file</h2>
+    <p>Select a single EDF recording for offline EEG prediction.</p>
+    <form method="post" enctype="multipart/form-data" class="upload-form">
+        <label class="file-field">
+            <span>Select EDF file</span>
+            <input type="file" name="edf_file" accept=".edf" />
+        </label>
+        <button type="submit" class="button primary">Upload and Predict</button>
+    </form>
+</section>
+{% endblock %}

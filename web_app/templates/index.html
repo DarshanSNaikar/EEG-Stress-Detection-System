@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Real-Time EEG Emotion and Stress Detection Dashboard – featuring dual-model side-by-side analysis and scientific evidence visualization." />
+  <title>EEG Stress & Emotion Detection | Dual-Model Dashboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- ======== AMBIENT BACKGROUND PARTICLES ======== -->
+  <div id="ambient-bg" aria-hidden="true"></div>
+
+  <!-- ======== HEADER ======== -->
+  <header id="app-header">
+    <div class="header-left">
+      <div class="logo-icon">
+        <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+          <circle cx="16" cy="16" r="14" stroke="var(--cyan)" stroke-width="2" opacity=".5"/>
+          <path d="M6 18 Q10 6, 16 16 T26 12" stroke="var(--cyan)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <circle cx="16" cy="16" r="3" fill="var(--cyan)" opacity=".85"/>
+        </svg>
+      </div>
+      <div>
+        <h1 id="project-title">EEG Stress & Emotion Monitor</h1>
+        <p class="subtitle">Real-Time Dual-Model Telemetry Dashboard</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <a class="nav-link" href="{{ url_for('upload') }}">Upload EDF</a>
+      <span id="connection-badge" class="badge badge--disconnected">
+        <span class="badge-dot"></span>
+        <span id="connection-text">DISCONNECTED</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- ======== DASHBOARD ======== -->
+  <main id="dashboard">
+
+    <!-- ─── ROW 1: SVM Model & XGBoost Model Realtime Prediction Panels ─── -->
+    <section class="row row--hero">
+
+      <!-- SVM Model Card -->
+      <div id="svm-card" class="card card--model card--svm" data-emotion="Waiting">
+        <div class="emotion-aura" id="svm-aura"></div>
+        <div class="card-header">
+          <span class="card-label">SVM Model (Baseline)</span>
+          <span class="card-badge">Comparison</span>
+        </div>
+        <div class="model-flex">
+          <div class="emotion-icon-ring" id="svm-icon-ring">
+            <span class="emotion-icon" id="svm-icon">🧠</span>
+          </div>
+          <div class="model-readout">
+            <h2 id="svm-emotion-name" class="emotion-name">—</h2>
+            <div class="emotion-confidence-hero">
+              <span class="confidence-value-big" id="svm-confidence-value">0%</span>
+              <span class="confidence-label">confidence</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stress Level Display & Meter -->
+        <div class="model-stress-section">
+          <div class="stress-row">
+            <span class="stress-meta-label">Stress Level:</span>
+            <span class="stress-meta-val" id="svm-stress-level-text">0.0%</span>
+            <span class="stress-meta-badge badge--low" id="svm-stress-level-badge">Low</span>
+          </div>
+          <div class="stress-meter-track">
+            <div class="stress-meter-fill" id="svm-stress-meter" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="model-probabilities">
+          <div class="prob-row" data-emotion="Relax">
+            <span class="prob-label">🧘 Relax</span>
+            <div class="prob-track"><div class="prob-fill prob-fill--relax" id="svm-bar-relax" style="width:0%"></div></div>
+            <span class="prob-pct" id="svm-pct-relax">0%</span>
+          </div>
+          <div class="prob-row" data-emotion="Stress">
+            <span class="prob-label">⚡ Stress</span>
+            <div class="prob-track"><div class="prob-fill prob-fill--stress" id="svm-bar-stress" style="width:0%"></div></div>
+            <span class="prob-pct" id="svm-pct-stress">0%</span>
+          </div>
+          <div class="prob-row" data-emotion="Happy">
+            <span class="prob-label">😊 Happy</span>
+            <div class="prob-track"><div class="prob-fill prob-fill--happy" id="svm-bar-happy" style="width:0%"></div></div>
+            <span class="prob-pct" id="svm-pct-happy">0%</span>
+          </div>
+          <div class="prob-row" data-emotion="Sad">
+            <span class="prob-label">😢 Sad</span>
+            <div class="prob-track"><div class="prob-fill prob-fill--sad" id="svm-bar-sad" style="width:0%"></div></div>
+            <span class="prob-pct" id="svm-pct-sad">0%</span>
+          </div>
+        </div>
+
+        <!-- Local EEG Evidence Badges -->
+        <div class="model-evidence-section">
+          <span class="evidence-meta-title">Model Evidence Indicators</span>
+          <div class="evidence-chips">
+            <span class="evidence-chip-status" id="svm-chip-alpha">Alpha Suppression</span>
+            <span class="evidence-chip-status" id="svm-chip-beta">Beta Elevation</span>
+            <span class="evidence-chip-status" id="svm-chip-ratio">θ/β Ratio</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stress Level Meter -->
+      <div class="card card--stress" id="stress-panel">
+        <div class="card-header"><span class="card-label">Live Stress Intensity</span></div>
+        <div class="gauge-container">
+          <svg class="gauge-svg" viewBox="0 0 200 120" id="stress-gauge">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="var(--em-relax)"/>
+                <stop offset="50%" stop-color="var(--em-happy)"/>
+                <stop offset="100%" stop-color="var(--em-stress)"/>
+              </linearGradient>
+            </defs>
+            <!-- Track -->
+            <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--surface-2)" stroke-width="14" stroke-linecap="round"/>
+            <!-- Fill -->
+            <path id="gauge-fill" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="url(#gaugeGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3"/>
+            <!-- Needle -->
+            <line id="gauge-needle" x1="100" y1="100" x2="100" y2="30" stroke="var(--text)" stroke-width="2.5" stroke-linecap="round" transform="rotate(-90,100,100)"/>
+            <circle cx="100" cy="100" r="6" fill="var(--surface)" stroke="var(--text-dim)" stroke-width="2"/>
+          </svg>
+          <div class="gauge-readout">
+            <span class="gauge-value" id="stress-value">0</span>
+            <span class="gauge-unit">%</span>
+          </div>
+          <span class="gauge-label" id="stress-label">Low</span>
+        </div>
+
+        <!-- EEG Stream Status -->
+        <div class="card-header" style="margin-top:.4rem"><span class="card-label">EEG Stream Details</span></div>
+        <ul class="status-list status-list--compact">
+          <li><span class="status-key">LSL Stream</span><span class="status-val" id="stream-name">—</span></li>
+          <li><span class="status-key">Sampling Rate</span><span class="status-val" id="sampling-rate">—</span></li>
+          <li><span class="status-key">Frontal Nodes</span><span class="status-val" id="active-channels">—</span></li>
+          <li><span class="status-key">Buffer Status</span><span class="status-val" id="buffer-status">—</span></li>
+        </ul>
+      </div>
+
+
+      <!-- XGBoost Model Card -->
+      <div id="xgb-card" class="card card--model card--xgboost" data-emotion="Waiting">
+        <div class="emotion-aura" id="xgb-aura"></div>
+        <div class="card-header">
+          <span class="card-label">XGBoost Model (Upgraded)</span>
+          <span class="card-badge card-badge--premium">Active</span>
+        </div>
+        <div class="model-flex">
+          <div class="emotion-icon-ring" id="xgb-icon-ring">
+            <span class="emotion-icon" id="xgb-icon">🧠</span>
+          </div>
+          <div class="model-readout">
+            <h2 id="xgb-emotion-name" class="emotion-name">—</h2>
+            <div class="emotion-confidence-hero">
+              <span class="confidence-value-big" id="xgb-confidence-value">0%</span>
+              <span class="confidence-label">confidence</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stress Level Display & Meter -->
+        <div class="model-stress-section">
+          <div class="stress-row">
+            <span class="stress-meta-label">Stress Level:</span>
+            <span class="stress-meta-val" id="xgb-stress-level-text">0.0%</span>
+            <span class="stress-meta-badge badge--low" id="xgb-stress-level-badge">Low</span>
+          </div>
+          <div class="stress-meter-track">
+            <div class="stress-meter-fill" id="xgb-stress-meter" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="model-probabilities">
+          <div class="prob-row" data-emotion="Relax">
+            <span class="prob-label">🧘 Relax</span>
+            <div class="prob-track"><div class="prob-fill prob-fill--relax" id="xgb-bar-relax" style="width:0%"></div></div>
+            <span class="prob-pct" id="xgb-pct-relax">0%</span>
+          </div>
+          <div class="prob-row" data-emotion="Stress">
+            <span class="prob-label">⚡ Stress</span>
+            <div class="prob-track"><div class="prob-fill prob-fill--stress" id="xgb-bar-stress" style="width:0%"></div></div>
+            <span class="prob-pct" id="xgb-pct-stress">0%</span>
+          </div>
+          <div class="prob-row" data-emotion="Happy">
+            <span class="prob-label">😊 Happy</span>
+            <div class="prob-track"><div class="prob-fill prob-fill--happy" id="xgb-bar-happy" style="width:0%"></div></div>
+            <span class="prob-pct" id="xgb-pct-happy">0%</span>
+          </div>
+          <div class="prob-row" data-emotion="Sad">
+            <span class="prob-label">😢 Sad</span>
+            <div class="prob-track"><div class="prob-fill prob-fill--sad" id="xgb-bar-sad" style="width:0%"></div></div>
+            <span class="prob-pct" id="xgb-pct-sad">0%</span>
+          </div>
+        </div>
+
+        <!-- Local EEG Evidence Badges -->
+        <div class="model-evidence-section">
+          <span class="evidence-meta-title">Model Evidence Indicators</span>
+          <div class="evidence-chips">
+            <span class="evidence-chip-status" id="xgb-chip-alpha">Alpha Suppression</span>
+            <span class="evidence-chip-status" id="xgb-chip-beta">Beta Elevation</span>
+            <span class="evidence-chip-status" id="xgb-chip-ratio">θ/β Ratio</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ─── ROW 2: EEG Band Power · Stress Intensity Gauge · Scientific Feature Evidence ─── -->
+    <section class="row row--science">
+
+      <!-- EEG Evidence (Band Power) -->
+      <div class="card card--evidence" id="evidence-panel">
+        <div class="card-header">
+          <span class="card-label">Frontal Frequency Band Power</span>
+          <span class="card-badge">Normalized Welch PSD</span>
+        </div>
+        <div class="band-bars" id="band-bars">
+          <div class="band-row">
+            <span class="band-name">Delta <small>(1–4 Hz)</small></span>
+            <div class="band-track"><div class="band-fill band-fill--delta" id="band-delta"></div></div>
+            <span class="band-val" id="val-delta">0</span>
+          </div>
+          <div class="band-row">
+            <span class="band-name">Theta <small>(4–8 Hz)</small></span>
+            <div class="band-track"><div class="band-fill band-fill--theta" id="band-theta"></div></div>
+            <span class="band-val" id="val-theta">0</span>
+          </div>
+          <div class="band-row">
+            <span class="band-name">Alpha <small>(8–12 Hz)</small></span>
+            <div class="band-track"><div class="band-fill band-fill--alpha" id="band-alpha"></div></div>
+            <span class="band-val" id="val-alpha">0</span>
+          </div>
+          <div class="band-row">
+            <span class="band-name">Beta <small>(12–30 Hz)</small></span>
+            <div class="band-track"><div class="band-fill band-fill--beta" id="band-beta"></div></div>
+            <span class="band-val" id="val-beta">0</span>
+          </div>
+          <div class="band-row">
+            <span class="band-name">Gamma <small>(30–45 Hz)</small></span>
+            <div class="band-track"><div class="band-fill band-fill--gamma" id="band-gamma"></div></div>
+            <span class="band-val" id="val-gamma">0</span>
+          </div>
+        </div>
+        <div class="ratio-row">
+          <div class="ratio-chip"><span class="ratio-label">θ/β Ratio</span><span class="ratio-val" id="ratio-tb">—</span></div>
+          <div class="ratio-chip"><span class="ratio-label">α/β Ratio</span><span class="ratio-val" id="ratio-ab">—</span></div>
+        </div>
+      </div>
+
+
+      <!-- Scientific EEG Evidence Card -->
+      <div class="card card--science-evidence" id="science-evidence-panel">
+        <div class="card-header">
+          <span class="card-label">Scientific Feature Evidence</span>
+          <span class="card-badge card-badge--cyan">LSL Telemetry</span>
+        </div>
+        <div class="evidence-status-container" id="evidence-status-container">
+          <div class="evidence-item">
+            <div class="evidence-header">
+              <span class="evidence-name">Alpha Suppression (Cortical Arousal)</span>
+              <span class="status-badge status-badge--normal" id="status-alpha">Normal</span>
+            </div>
+            <p class="evidence-desc" id="desc-alpha">Lower relative alpha power indicates cognitive alertness.</p>
+          </div>
+          <div class="evidence-item">
+            <div class="evidence-header">
+              <span class="evidence-name">Beta Elevation (Cognitive Load)</span>
+              <span class="status-badge" id="status-beta">Normal</span>
+            </div>
+            <p class="evidence-desc" id="desc-beta">Elevated beta activity is heavily correlated with stress states.</p>
+          </div>
+          <div class="evidence-item">
+            <div class="evidence-header">
+              <span class="evidence-name">Theta/Beta Ratio (Cortical Workload)</span>
+              <span class="status-badge" id="status-tb-ratio">Normal</span>
+            </div>
+            <p class="evidence-desc" id="desc-tb-ratio">High theta/beta ratio represents increased stress and workload.</p>
+          </div>
+        </div>
+        <div class="evidence-verdict" id="evidence-verdict">
+          <span class="verdict-icon" id="verdict-icon">📡</span>
+          <p class="verdict-text" id="verdict-reason">Waiting for live EEG stream data...</p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ─── ROW 3: EEG Waveform ─── -->
+    <section class="row">
+      <div class="card card--wide card--waveform" id="eeg-waveform-panel">
+        <div class="card-header">
+          <span class="card-label">Live EEG Waveform telemetry</span>
+          <span class="card-badge" id="waveform-channels">5 CH</span>
+        </div>
+        <canvas id="eeg-canvas"></canvas>
+      </div>
+    </section>
+
+    <!-- ─── ROW 4: Model Performance Analytics (Comparison & Heatmaps) ─── -->
+    <section class="row row--analytics">
+      <div class="card card--analytics-graphs">
+        <div class="card-header">
+          <span class="card-label">Model Performance Comparison</span>
+          <span class="card-badge card-badge--premium">Metrics Evaluation</span>
+        </div>
+        
+        <div class="analytics-metrics-grid">
+          <div class="metric-card" data-model="svm">
+            <span class="metric-model-name">SVM Model (Baseline)</span>
+            <div class="metric-row"><span>Accuracy:</span><strong id="metric-svm-accuracy">0.0%</strong></div>
+            <div class="metric-row"><span>Precision:</span><strong id="metric-svm-precision">0.0%</strong></div>
+            <div class="metric-row"><span>Recall:</span><strong id="metric-svm-recall">0.0%</strong></div>
+            <div class="metric-row"><span>F1-Score:</span><strong id="metric-svm-f1">0.0%</strong></div>
+          </div>
+          <div class="metric-card" data-model="xgb">
+            <span class="metric-model-name">XGBoost (Upgraded)</span>
+            <div class="metric-row"><span>Accuracy:</span><strong id="metric-xgb-accuracy">0.0%</strong></div>
+            <div class="metric-row"><span>Precision:</span><strong id="metric-xgb-precision">0.0%</strong></div>
+            <div class="metric-row"><span>Recall:</span><strong id="metric-xgb-recall">0.0%</strong></div>
+            <div class="metric-row"><span>F1-Score:</span><strong id="metric-xgb-f1">0.0%</strong></div>
+          </div>
+        </div>
+
+        <div class="chart-container">
+          <canvas id="comparison-chart"></canvas>
+        </div>
+      </div>
+
+      <div class="card card--confusion-matrices">
+        <div class="card-header">
+          <span class="card-label">Confusion Matrices Heatmaps</span>
+          <span class="card-badge">Valence/Arousal Validation</span>
+        </div>
+        
+        <div class="matrices-flex">
+          <div class="matrix-box">
+            <span class="matrix-title">SVM Confusion Matrix</span>
+            <div class="matrix-heatmap" id="svm-heatmap">
+              <!-- Grid rendered dynamically via JS -->
+            </div>
+          </div>
+          <div class="matrix-box">
+            <span class="matrix-title">XGBoost Confusion Matrix</span>
+            <div class="matrix-heatmap" id="xgb-heatmap">
+              <!-- Grid rendered dynamically via JS -->
+            </div>
+          </div>
+        </div>
+
+        <div class="matrix-legend">
+          <span>Low Value</span>
+          <div class="legend-bar"></div>
+          <span>High Value</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── ROW 5: History · Stats ─── -->
+    <section class="row row--bottom">
+      <div class="card card--history" id="history-panel">
+        <div class="card-header"><span class="card-label">Live History log</span></div>
+        <div class="scroll-list" id="history-list">
+          <p class="placeholder-text">Waiting for predictions…</p>
+        </div>
+      </div>
+
+      <!-- Session Statistics -->
+      <div class="card card--stats" id="stats-panel">
+        <div class="card-header"><span class="card-label">Session Statistics</span></div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-number" id="stat-total">0</span>
+            <span class="stat-desc">Total Predictions</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-number stat-number--emotion" id="stat-dominant">—</span>
+            <span class="stat-desc">Dominant Emotion</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-number" id="stat-uptime">00:00</span>
+            <span class="stat-desc">Session Duration</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-number" id="stat-avg-conf">0%</span>
+            <span class="stat-desc">Avg Confidence</span>
+          </div>
+        </div>
+        <div class="card-header" style="margin-top:.8rem"><span class="card-label">Emotion Distribution</span></div>
+        <div class="dist-bars" id="dist-bars">
+          <div class="dist-row"><span class="dist-label">🧘 Relax</span><div class="dist-track"><div class="dist-fill dist-fill--relax" id="dist-relax" style="width:0%"></div></div><span class="dist-pct" id="dist-pct-relax">0%</span></div>
+          <div class="dist-row"><span class="dist-label">⚡ Stress</span><div class="dist-track"><div class="dist-fill dist-fill--stress" id="dist-stress" style="width:0%"></div></div><span class="dist-pct" id="dist-pct-stress">0%</span></div>
+          <div class="dist-row"><span class="dist-label">😊 Happy</span><div class="dist-track"><div class="dist-fill dist-fill--happy" id="dist-happy" style="width:0%"></div></div><span class="dist-pct" id="dist-pct-happy">0%</span></div>
+          <div class="dist-row"><span class="dist-label">😢 Sad</span><div class="dist-track"><div class="dist-fill dist-fill--sad" id="dist-sad" style="width:0%"></div></div><span class="dist-pct" id="dist-pct-sad">0%</span></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======== FOOTER ======== -->
+  <footer id="app-footer">
+    <div class="footer-item">
+      <span class="footer-dot" id="flask-dot"></span>
+      Flask Backend: <strong id="flask-status">Checking…</strong>
+    </div>
+    <div class="footer-item">
+      <span class="footer-dot" id="model-dot"></span>
+      Dual Models: <strong id="model-status">Checking…</strong>
+    </div>
+    <div class="footer-item" id="footer-time">—</div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
